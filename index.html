@@ -169,6 +169,27 @@
       0% { transform: scale(0.6); opacity: 0.9; }
       100% { transform: scale(3.2); opacity: 0; }
     }
+    /* テスト通知（_TEST）は背景・枠を変えて区別する */
+    .hero-card.is-test {
+      background: rgba(76, 29, 149, 0.28);
+      border: 1px dashed rgba(196, 181, 253, 0.6);
+    }
+    details.history-item.is-test {
+      background: rgba(76, 29, 149, 0.22);
+      border: 1px dashed rgba(196, 181, 253, 0.5);
+    }
+    .test-badge {
+      display: inline-block;
+      background: #7c3aed;
+      color: #fff;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
     .history-title {
       font-size: 0.95rem;
       color: #94a3b8;
@@ -511,6 +532,10 @@
         </div>`;
     }
 
+    function isTestItem(it) {
+      return !!(it && (it.isTest || /_TEST/i.test(it.summary || '')));
+    }
+
     let currentList = [];
     let lastSig = '';
 
@@ -560,9 +585,9 @@
       lastTopId = top.id;
 
       latestArea.innerHTML = `
-        <div class="hero-card ${isNew ? 'flash' : ''}">
+        <div class="hero-card ${isNew ? 'flash' : ''} ${isTestItem(top) ? 'is-test' : ''}">
           <div>
-            <span class="badge">${esc(top.source)}</span>
+            <span class="badge">${esc(top.source)}</span>${isTestItem(top) ? '<span class="test-badge">TEST</span>' : ''}
             <span class="stars" title="レア度">${renderStars(Math.max(0, Math.min(5, Number(top.rarity) || 0)))}</span>
           </div>
           <div class="event-title">${esc(top.eventType)}</div>
@@ -577,10 +602,10 @@
       `;
 
       historyArea.innerHTML = list.map((item, idx) => `
-        <details class="history-item" data-idx="${idx}" ${openIds.has(item.id) ? 'open' : ''}>
+        <details class="history-item ${isTestItem(item) ? 'is-test' : ''}" data-idx="${idx}" ${openIds.has(item.id) ? 'open' : ''}>
           <summary>
             <div style="flex:1; min-width:0;">
-              <div style="font-size:0.78rem; color:#94a3b8;">${esc(item.time)} ｜ ${esc(item.source)}</div>
+              <div style="font-size:0.78rem; color:#94a3b8;">${esc(item.time)} ｜ ${esc(item.source)}${isTestItem(item) ? '<span class="test-badge">TEST</span>' : ''}</div>
               <div style="font-weight:600; margin-top:2px;">${esc(item.eventType)}（${esc(item.direction)}）</div>
             </div>
             <div style="color:#facc15; white-space:nowrap;">${renderStars(Math.max(0, Math.min(5, Number(item.rarity) || 0)))}</div>
@@ -592,7 +617,7 @@
       historyArea.querySelectorAll('details[open]').forEach(fillDetail);
     }
 
-    const VIEWER_VERSION = 'v1.0.3'; // 変更のたびに PATCH を +1（API 側の版は下で表示）
+    const VIEWER_VERSION = 'v1.0.4'; // 変更のたびに PATCH を +1（API 側の版は下で表示）
     let apiVersion = '-';
     const API_BASE = 'https://script.google.com/macros/s/AKfycbwp8EGj16B_Se4e_P98NcoESjLiRMi250ni1G7ig7-cVkZRoHF0WGVDUvbHTpLu5qr6EA/exec';
 
