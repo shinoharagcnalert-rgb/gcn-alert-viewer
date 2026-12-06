@@ -441,13 +441,11 @@
       g += `<polygon points="${ex},${ey} ${hx1},${hy1} ${hx2},${hy2}" fill="#fbbf24"/>`;
       g += `<circle class="sky-ping" cx="${tx}" cy="${ty}" r="8" fill="#ef4444"/>`;
       g += `<circle cx="${tx}" cy="${ty}" r="6" fill="#ef4444" stroke="#fff" stroke-width="1.2"/>`;
-      const nearRight = t[0] > SKY.W - 90;
-      g += `<text x="${(t[0] + (nearRight ? -10 : 10)).toFixed(1)}" y="${(t[1] - 10).toFixed(1)}" text-anchor="${nearRight ? 'end' : 'start'}" font-size="16" font-weight="700" fill="#fecaca" stroke="#070d24" stroke-width="3" paint-order="stroke">今回</text>`;
       return `
         <div class="skymap-wrap">
           ${renderDirection(top, pos)}
           <svg viewBox="0 0 ${SKY.W} ${SKY.H}" role="img" aria-label="全天図">${g}</svg>
-          <div class="skymap-cap">全天図（赤経は左へ増加／中心 RA=12h）　赤＝今回　黄＝過去の速報　紫の帯＝天の川</div>
+          <div class="skymap-cap">全天図（赤経は左へ増加／中心 RA=12h）　赤＝この速報　黄＝過去の速報　紫の帯＝天の川</div>
         </div>`;
     }
 
@@ -532,7 +530,7 @@
       historyArea.querySelectorAll('details[open]').forEach(fillDetail);
     }
 
-    const VIEWER_VERSION = 'v1.0.0'; // 変更のたびに PATCH を +1（API 側の版は下で表示）
+    const VIEWER_VERSION = 'v1.0.1'; // 変更のたびに PATCH を +1（API 側の版は下で表示）
     let apiVersion = '-';
     const API_BASE = 'https://script.google.com/macros/s/AKfycbwp8EGj16B_Se4e_P98NcoESjLiRMi250ni1G7ig7-cVkZRoHF0WGVDUvbHTpLu5qr6EA/exec';
 
