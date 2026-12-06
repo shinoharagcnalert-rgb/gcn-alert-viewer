@@ -43,6 +43,24 @@
       box-shadow: 0 0 8px #22c55e;
       display: inline-block;
     }
+    dialog#help {
+      max-width: 560px;
+      width: calc(100% - 32px);
+      background: #0b1226;
+      color: #e6eef8;
+      border: 1px solid rgba(96, 165, 250, 0.45);
+      border-radius: 14px;
+      padding: 18px 18px 14px;
+      max-height: 86vh;
+      overflow-y: auto;
+    }
+    dialog#help::backdrop { background: rgba(0, 0, 0, 0.65); }
+    dialog#help h2 { font-size: 1.05rem; margin: 0 0 10px; }
+    dialog#help h3 { font-size: 0.92rem; margin: 16px 0 6px; color: #93c5fd; }
+    dialog#help p, dialog#help li { font-size: 0.84rem; line-height: 1.65; color: #cbd5e1; }
+    dialog#help ul { margin: 4px 0; padding-left: 18px; }
+    dialog#help table { border-collapse: collapse; font-size: 0.8rem; width: 100%; }
+    dialog#help td { border-top: 1px solid rgba(255,255,255,0.1); padding: 5px 4px; color: #cbd5e1; }
     .ver { font-size: 0.68rem; font-weight: 400; color: #64748b; margin-left: 4px; }
     .controls {
       display: flex;
@@ -200,6 +218,7 @@
       <h1><span class="status-dot"></span> NASA GCN 宇宙速報モニター <span id="ver" class="ver"></span></h1>
       <div class="controls">
         <button onclick="loadData(true)">今すぐ更新</button>
+        <button onclick="document.getElementById('help').showModal()" aria-label="説明" title="説明">？</button>
       </div>
     </header>
 
@@ -210,6 +229,48 @@
     <div class="history-title">受信履歴（最新50件・30秒ごとに自動更新）</div>
     <div id="historyArea"></div>
   </div>
+
+
+  <dialog id="help">
+    <h2>この画面について</h2>
+    <p>NASA の速報ネットワーク「GCN」から届く、<b>宇宙で起きた突発的な現象</b>の知らせを表示します。地上の天気のような予報ではなく、「たった今、宇宙のどこかで観測された」という速報です。</p>
+
+    <h3>どんな現象？</h3>
+    <ul>
+      <li><b>ガンマ線バースト（GRB）</b>（Fermi 衛星）<br>
+        数秒〜数分、宇宙が一瞬で最も明るくなる大爆発です。多くは数十億光年先の銀河で起きます。
+        長く続くものは、<b>非常に重い星が一生を終える爆発（超新星の仲間）</b>、短いものは<b>中性子星どうしの衝突</b>と考えられています。</li>
+      <li><b>高エネルギーニュートリノ</b>（南極の IceCube）<br>
+        ほとんど何も通り抜ける素粒子を、南極の氷の中で捉えたものです。宇宙の巨大な加速器（ブラックホール周辺など）から来たと考えられ、2017年には約40億光年先の天体からの飛来が突き止められました。</li>
+    </ul>
+    <p>近くの星の超新星爆発そのものを知らせる画面ではありません。ここに出るのは、ほとんどが遠い宇宙の出来事です。</p>
+
+    <h3>画面の見方</h3>
+    <ul>
+      <li><b>赤い点・黄色い矢印</b>：全天図の上での方向です。黄色い点は、過去の速報です。</li>
+      <li><b>◯◯座の方向から → 南東の空へ</b>：その方向が、受信時刻に、東京付近のどの方角に見えるかです。「地平線の下」なら、地面の下側（地球の反対側）です。星座は目安です。</li>
+      <li><b>履歴の行をタップ</b>：その速報の詳細と全天図が開きます。</li>
+    </ul>
+
+    <h3>★（レア度）の目安</h3>
+    <p>メールの内容から決めた簡易的な目安で、科学的な重要度ではありません。</p>
+    <table>
+      <tr><td>★★★★★</td><td>重力波（ブラックホール・中性子星の合体）</td></tr>
+      <tr><td>★★★★</td><td>IceCube の Gold（本物らしさが高いもの）</td></tr>
+      <tr><td>★★★</td><td>IceCube のその他、Fermi の位置が確定した速報、Swift</td></tr>
+      <tr><td>★★</td><td>Fermi の最初の速報、その他</td></tr>
+    </table>
+
+    <h3>通知の種類（件名）</h3>
+    <ul>
+      <li><b>GBM_ALERT</b>：Fermi が検出した最初の速報（位置はまだ不明なことが多い）</li>
+      <li><b>FLT_POS / GND_POS / FIN_POS</b>：位置の続報（機上計算／地上計算／最終）</li>
+      <li><b>LAT_OFFLINE</b>：高エネルギー側の観測を、後から解析して見つけたもの</li>
+      <li><b>〜_TEST</b>：配信確認用のテスト（実際の現象ではありません）</li>
+    </ul>
+
+    <p style="text-align:right; margin-top:12px;"><button onclick="document.getElementById('help').close()">閉じる</button></p>
+  </dialog>
 
   <script>
     let lastTopId = null;
@@ -530,7 +591,7 @@
       historyArea.querySelectorAll('details[open]').forEach(fillDetail);
     }
 
-    const VIEWER_VERSION = 'v1.0.1'; // 変更のたびに PATCH を +1（API 側の版は下で表示）
+    const VIEWER_VERSION = 'v1.0.2'; // 変更のたびに PATCH を +1（API 側の版は下で表示）
     let apiVersion = '-';
     const API_BASE = 'https://script.google.com/macros/s/AKfycbwp8EGj16B_Se4e_P98NcoESjLiRMi250ni1G7ig7-cVkZRoHF0WGVDUvbHTpLu5qr6EA/exec';
 
