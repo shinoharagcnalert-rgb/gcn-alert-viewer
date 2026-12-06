@@ -132,6 +132,19 @@
       color: #94a3b8;
       padding: 2px 6px 6px;
     }
+    .dir-block {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 8px 10px;
+    }
+    .dir-block { flex-wrap: wrap; }
+    .dir-block svg { width: 84px; height: 84px; flex: none; }
+    .dir-block > div { flex: 1 1 150px; min-width: 150px; }
+    .dir-from { font-size: 0.82rem; color: #94a3b8; }
+    .dir-from b { color: #e6eef8; font-size: 1.05rem; }
+    .dir-to { font-size: 1.15rem; font-weight: 700; margin-top: 4px; color: #fde68a; }
+    .dir-sub { font-size: 0.76rem; color: #94a3b8; margin-top: 4px; }
     .sky-ping { animation: skyPing 1.6s ease-out infinite; transform-box: fill-box; transform-origin: center; }
     @keyframes skyPing {
       0% { transform: scale(0.6); opacity: 0.9; }
@@ -304,6 +317,102 @@
       return g;
     }
 
+    // ===== 方角（観測地点：東京付近・受信時刻の空）=====
+    const OBSERVER = { name: '東京付近', lat: 35.68, lon: 139.77 };
+
+    // 星座の目安（中心座標の近い順）。大きな星座は複数点を持つ。[名前, 赤経(時), 赤緯(°)]
+    const CONSTELLATIONS = [
+      ['アンドロメダ座',1.0,38],['ポンプ座',10.1,-33],['ふうちょう座',16.0,-75],['みずがめ座',22.3,-10],['わし座',19.7,3],
+      ['さいだん座',17.4,-55],['おひつじ座',2.6,20],['ぎょしゃ座',5.9,42],['うしかい座',14.7,31],['ちょうこくぐ座',4.7,-40],
+      ['きりん座',6.0,70],['かに座',8.6,20],['りょうけん座',13.2,40],['おおいぬ座',6.8,-22],['こいぬ座',7.6,6],
+      ['やぎ座',21.0,-18],['りゅうこつ座',9.0,-62],['カシオペヤ座',1.0,62],['ケンタウルス座',13.0,-47],['ケンタウルス座',11.8,-45],
+      ['ケフェウス座',22.0,70],['くじら座',1.7,-8],['くじら座',2.5,-5],['カメレオン座',10.7,-80],['コンパス座',14.6,-63],
+      ['はと座',5.9,-35],['かみのけ座',12.8,23],['みなみのかんむり座',18.6,-41],['かんむり座',15.8,32],['からす座',12.4,-18],
+      ['コップ座',11.4,-15],['みなみじゅうじ座',12.4,-60],['はくちょう座',20.6,42],['いるか座',20.7,14],['かじき座',5.2,-60],
+      ['りゅう座',17.0,65],['りゅう座',19.0,68],['りゅう座',15.4,60],['こうま座',21.2,10],['エリダヌス座',3.3,-28],
+      ['エリダヌス座',4.4,-6],['エリダヌス座',2.5,-45],['ろ座',3.2,-31],['ふたご座',7.1,22],['つる座',22.4,-46],
+      ['ヘルクレス座',17.4,27],['とけい座',3.1,-54],['うみへび座',10.4,-14],['うみへび座',8.7,6],['うみへび座',13.5,-26],
+      ['みずへび座',2.4,-70],['インディアン座',21.9,-60],['とかげ座',22.5,46],['しし座',10.7,13],['こじし座',10.2,33],
+      ['うさぎ座',5.5,-18],['てんびん座',15.2,-15],['おおかみ座',15.2,-43],['やまねこ座',8.4,48],['こと座',18.9,36],
+      ['テーブルさん座',5.4,-77],['けんびきょう座',21.0,-36],['いっかくじゅう座',7.0,-3],['はえ座',12.6,-70],['じょうぎ座',16.0,-52],
+      ['はちぶんぎ座',21.0,-82],['へびつかい座',17.4,-8],['オリオン座',5.6,3],['くじゃく座',19.6,-65],['ペガスス座',22.7,20],
+      ['ペルセウス座',3.1,45],['ほうおう座',0.9,-48],['がか座',5.7,-53],['うお座',0.5,10],['うお座',23.5,5],
+      ['みなみのうお座',22.5,-30],['とも座',7.8,-32],['ろしんぎ座',8.9,-28],['レチクル座',3.9,-62],['や座',19.7,18],
+      ['いて座',19.0,-29],['さそり座',16.9,-30],['ちょうこくしつ座',0.5,-32],['たて座',18.7,-10],['へび座',15.6,10],
+      ['へび座',18.2,-5],['ろくぶんぎ座',10.2,-2],['おうし座',4.7,17],['ぼうえんきょう座',19.3,-51],['さんかく座',2.2,31],
+      ['みなみのさんかく座',15.9,-65],['きょしちょう座',23.8,-65],['おおぐま座',11.3,56],['おおぐま座',9.5,60],['おおぐま座',13.0,55],
+      ['こぐま座',15.0,78],['ほ座',9.0,-47],['おとめ座',13.4,-4],['おとめ座',12.5,-1],['とびうお座',7.8,-69],['こぎつね座',20.2,24]
+    ];
+
+    function nearestConstellation(ra, dec) {
+      const r1 = ra * DEG, d1 = dec * DEG;
+      let best = null, bestSep = 1e9;
+      CONSTELLATIONS.forEach(c => {
+        const r2 = c[1] * 15 * DEG, d2 = c[2] * DEG;
+        const cosSep = Math.sin(d1) * Math.sin(d2) + Math.cos(d1) * Math.cos(d2) * Math.cos(r1 - r2);
+        const sep = Math.acos(Math.max(-1, Math.min(1, cosSep)));
+        if (sep < bestSep) { bestSep = sep; best = c[0]; }
+      });
+      return best;
+    }
+
+    // 受信時刻（JST）→ 方位（北=0°, 東=90°）と高度
+    function toAltAz(ra, dec, timeStr) {
+      const m = String(timeStr || '').match(/(\d{4})\/(\d{2})\/(\d{2})\s+(\d{2}):(\d{2}):(\d{2})/);
+      const ms = m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4] - 9, +m[5], +m[6]) : Date.now();
+      const jd = ms / 86400000 + 2440587.5;
+      const gmst = (280.46061837 + 360.98564736629 * (jd - 2451545.0)) % 360;
+      const lst = (gmst + OBSERVER.lon + 360) % 360;
+      const ha = (lst - ra) * DEG;
+      const lat = OBSERVER.lat * DEG, d = dec * DEG;
+      const alt = Math.asin(Math.sin(d) * Math.sin(lat) + Math.cos(d) * Math.cos(lat) * Math.cos(ha));
+      let az = Math.atan2(Math.sin(ha), Math.cos(ha) * Math.sin(lat) - Math.tan(d) * Math.cos(lat)) / DEG + 180;
+      az = (az % 360 + 360) % 360;
+      return { alt: alt / DEG, az: az };
+    }
+
+    function compassName(az) {
+      return ['北', '北東', '東', '南東', '南', '南西', '西', '北西'][Math.round(az / 45) % 8];
+    }
+
+    function renderDirection(item, pos) {
+      const cname = nearestConstellation(pos.ra, pos.dec);
+      const hz = toAltAz(pos.ra, pos.dec, item.time);
+      const visible = hz.alt > 0;
+      const dir = compassName(hz.az);
+      const a = hz.az * DEG;
+      const tipX = (60 + 38 * Math.sin(a)).toFixed(1), tipY = (60 - 38 * Math.cos(a)).toFixed(1);
+      const baseX = (60 - 6 * Math.sin(a)).toFixed(1), baseY = (60 + 6 * Math.cos(a)).toFixed(1);
+      const h1x = (60 + 28 * Math.sin(a) + 7 * Math.cos(a)).toFixed(1), h1y = (60 - 28 * Math.cos(a) + 7 * Math.sin(a)).toFixed(1);
+      const h2x = (60 + 28 * Math.sin(a) - 7 * Math.cos(a)).toFixed(1), h2y = (60 - 28 * Math.cos(a) - 7 * Math.sin(a)).toFixed(1);
+      const col = visible ? '#fbbf24' : '#64748b';
+      const svg = `
+        <svg viewBox="0 0 120 120" role="img" aria-label="方角">
+          <circle cx="60" cy="60" r="52" fill="#070d24" stroke="rgba(147,197,253,0.4)"/>
+          <text x="60" y="15" font-size="11" fill="#94a3b8" text-anchor="middle">北</text>
+          <text x="108" y="64" font-size="11" fill="#94a3b8" text-anchor="middle">東</text>
+          <text x="60" y="114" font-size="11" fill="#94a3b8" text-anchor="middle">南</text>
+          <text x="12" y="64" font-size="11" fill="#94a3b8" text-anchor="middle">西</text>
+          <line x1="${baseX}" y1="${baseY}" x2="${tipX}" y2="${tipY}" stroke="${col}" stroke-width="4" stroke-linecap="round" ${visible ? '' : 'stroke-dasharray="5 4"'}/>
+          <polygon points="${tipX},${tipY} ${h1x},${h1y} ${h2x},${h2y}" fill="${col}"/>
+        </svg>`;
+      const toText = visible
+        ? `➡ ${dir}の空へ`
+        : `➡ ${dir}の方向（いまは地平線の下）`;
+      const sub = visible
+        ? `高さ 約${Math.round(hz.alt)}°（${OBSERVER.name}・受信時刻の空）`
+        : `地面の下側（${OBSERVER.name}・受信時刻の空）`;
+      return `
+        <div class="dir-block">
+          ${svg}
+          <div>
+            <div class="dir-from"><b>${esc(cname)}</b> の方向から</div>
+            <div class="dir-to">${esc(toText)}</div>
+            <div class="dir-sub">${esc(sub)}　※星座は目安</div>
+          </div>
+        </div>`;
+    }
+
     function renderSkyMap(top, list) {
       const pos = parseRaDec(top.raDec);
       if (!pos) {
@@ -320,12 +429,22 @@
       });
       // 今回の速報
       const tx = t[0].toFixed(1), ty = t[1].toFixed(1);
+      // この方向を指す矢印（吹き出し）
+      const ax = t[0] > SKY.W / 2 ? 1 : -1;
+      const sx = (t[0] + ax * 46).toFixed(1), sy = (t[1] + (t[1] > SKY.H / 2 ? -34 : 34)).toFixed(1);
+      const ang = Math.atan2(t[1] - parseFloat(sy), t[0] - parseFloat(sx));
+      const ex = (t[0] - 11 * Math.cos(ang)).toFixed(1), ey = (t[1] - 11 * Math.sin(ang)).toFixed(1);
+      const hx1 = (parseFloat(ex) - 9 * Math.cos(ang - 0.45)).toFixed(1), hy1 = (parseFloat(ey) - 9 * Math.sin(ang - 0.45)).toFixed(1);
+      const hx2 = (parseFloat(ex) - 9 * Math.cos(ang + 0.45)).toFixed(1), hy2 = (parseFloat(ey) - 9 * Math.sin(ang + 0.45)).toFixed(1);
+      g += `<line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round"/>`;
+      g += `<polygon points="${ex},${ey} ${hx1},${hy1} ${hx2},${hy2}" fill="#fbbf24"/>`;
       g += `<circle class="sky-ping" cx="${tx}" cy="${ty}" r="8" fill="#ef4444"/>`;
       g += `<circle cx="${tx}" cy="${ty}" r="6" fill="#ef4444" stroke="#fff" stroke-width="1.2"/>`;
       const nearRight = t[0] > SKY.W - 90;
       g += `<text x="${(t[0] + (nearRight ? -10 : 10)).toFixed(1)}" y="${(t[1] - 10).toFixed(1)}" text-anchor="${nearRight ? 'end' : 'start'}" font-size="16" font-weight="700" fill="#fecaca" stroke="#070d24" stroke-width="3" paint-order="stroke">今回</text>`;
       return `
         <div class="skymap-wrap">
+          ${renderDirection(top, pos)}
           <svg viewBox="0 0 ${SKY.W} ${SKY.H}" role="img" aria-label="全天図">${g}</svg>
           <div class="skymap-cap">全天図（赤経は左へ増加／中心 RA=12h）　赤＝今回　黄＝過去の速報　紫の帯＝天の川</div>
         </div>`;
