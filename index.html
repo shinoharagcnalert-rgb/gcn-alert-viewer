@@ -153,6 +153,26 @@
       align-items: center;
       gap: 12px;
     }
+    details.history-item { display: block; padding: 0; }
+    details.history-item > summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+    }
+    details.history-item > summary::-webkit-details-marker { display: none; }
+    details.history-item > summary::after {
+      content: '▾';
+      color: #94a3b8;
+      margin-left: 4px;
+      transition: transform 0.15s;
+    }
+    details.history-item[open] > summary::after { transform: rotate(180deg); }
+    details.history-item[open] { border-color: rgba(96, 165, 250, 0.45); }
+    .history-detail { padding: 0 14px 14px; }
     .empty {
       text-align: center;
       color: #94a3b8;
@@ -311,7 +331,38 @@
         </div>`;
     }
 
+    let currentList = [];
+    let lastSig = '';
+
+    function detailHtml(item, list) {
+      const others = list.filter(x => x.id !== item.id);
+      return `
+        <div class="meta-grid">
+          <div><span class="meta-label">受信時刻 (JST)</span>${esc(item.time)}</div>
+          <div><span class="meta-label">観測所</span>${esc(item.source)}</div>
+          <div><span class="meta-label">飛来方向・星座目安</span>${esc(item.direction)}</div>
+          <div><span class="meta-label">天球座標</span>${esc(item.raDec)}</div>
+        </div>
+        ${renderSkyMap(item, [item].concat(others))}
+        <pre>${esc(item.raw)}</pre>`;
+    }
+
+    function fillDetail(el) {
+      const box = el.querySelector('.history-detail');
+      if (!box || box.dataset.filled) return;
+      const item = currentList[Number(el.dataset.idx)];
+      if (!item) return;
+      box.innerHTML = detailHtml(item, currentList);
+      box.dataset.filled = '1';
+    }
+
     function render(list, manualFlash) {
+      // 開いている履歴を、再描画後も開いたままにする
+      const openIds = new Set();
+      document.querySelectorAll('#historyArea details[open]').forEach(el => {
+        const it = currentList[Number(el.dataset.idx)];
+        if (it) openIds.add(it.id);
+      });
       const latestArea = document.getElementById('latestArea');
       const historyArea = document.getElementById('historyArea');
 
@@ -345,15 +396,20 @@
         </div>
       `;
 
-      historyArea.innerHTML = list.map(item => `
-        <div class="history-item">
-          <div>
-            <div style="font-size:0.78rem; color:#94a3b8;">${esc(item.time)} ｜ ${esc(item.source)}</div>
-            <div style="font-weight:600; margin-top:2px;">${esc(item.eventType)}（${esc(item.direction)}）</div>
-          </div>
-          <div style="color:#facc15; white-space:nowrap;">${renderStars(Math.max(0, Math.min(5, Number(item.rarity) || 0)))}</div>
-        </div>
+      historyArea.innerHTML = list.map((item, idx) => `
+        <details class="history-item" data-idx="${idx}" ${openIds.has(item.id) ? 'open' : ''}>
+          <summary>
+            <div style="flex:1; min-width:0;">
+              <div style="font-size:0.78rem; color:#94a3b8;">${esc(item.time)} ｜ ${esc(item.source)}</div>
+              <div style="font-weight:600; margin-top:2px;">${esc(item.eventType)}（${esc(item.direction)}）</div>
+            </div>
+            <div style="color:#facc15; white-space:nowrap;">${renderStars(Math.max(0, Math.min(5, Number(item.rarity) || 0)))}</div>
+          </summary>
+          <div class="history-detail"></div>
+        </details>
       `).join('');
+      currentList = list;
+      historyArea.querySelectorAll('details[open]').forEach(fillDetail);
     }
 
     const API_BASE = 'https://script.google.com/macros/s/AKfycbwp8EGj16B_Se4e_P98NcoESjLiRMi250ni1G7ig7-cVkZRoHF0WGVDUvbHTpLu5qr6EA/exec';
@@ -389,11 +445,18 @@
           showMessage('合言葉が正しくありません。Discord 通知の最新のリンクから開き直してください。');
           return;
         }
+        const sig = JSON.stringify((data.alerts || []).map(a => a.id));
+        if (sig === lastSig && !manualFlash) return; // 変化がなければ再描画しない（開いた履歴を閉じないため）
+        lastSig = sig;
         render(data.alerts, manualFlash);
       } catch (e) {
         showMessage('データを取得できませんでした。しばらくして「今すぐ更新」を押してください。');
       }
     }
+
+    document.getElementById('historyArea').addEventListener('toggle', e => {
+      if (e.target.open) fillDetail(e.target);
+    }, true);
 
     loadData(false);
     setInterval(() => loadData(false), 30000);
