@@ -43,6 +43,7 @@
       box-shadow: 0 0 8px #22c55e;
       display: inline-block;
     }
+    .ver { font-size: 0.68rem; font-weight: 400; color: #64748b; margin-left: 4px; }
     .controls {
       display: flex;
       gap: 8px;
@@ -196,7 +197,7 @@
 <body>
   <div class="container">
     <header>
-      <h1><span class="status-dot"></span> NASA GCN 宇宙速報モニター</h1>
+      <h1><span class="status-dot"></span> NASA GCN 宇宙速報モニター <span id="ver" class="ver"></span></h1>
       <div class="controls">
         <button onclick="loadData(true)">今すぐ更新</button>
       </div>
@@ -531,6 +532,8 @@
       historyArea.querySelectorAll('details[open]').forEach(fillDetail);
     }
 
+    const VIEWER_VERSION = 'v1.0.0'; // 変更のたびに PATCH を +1（API 側の版は下で表示）
+    let apiVersion = '-';
     const API_BASE = 'https://script.google.com/macros/s/AKfycbwp8EGj16B_Se4e_P98NcoESjLiRMi250ni1G7ig7-cVkZRoHF0WGVDUvbHTpLu5qr6EA/exec';
 
     // 合言葉は URL の # 以降（サーバーに送られない）から受け取り、端末内に保存する
@@ -544,6 +547,10 @@
 
     function getKey() {
       try { return localStorage.getItem('gcn_key') || ''; } catch (e) { return ''; }
+    }
+
+    function showVersion() {
+      document.getElementById('ver').textContent = '画面 ' + VIEWER_VERSION + ' / データ ' + apiVersion;
     }
 
     function showMessage(msg) {
@@ -567,6 +574,8 @@
         const sig = JSON.stringify((data.alerts || []).map(a => a.id));
         if (sig === lastSig && !manualFlash) return; // 変化がなければ再描画しない（開いた履歴を閉じないため）
         lastSig = sig;
+        apiVersion = data.version || '-';
+        showVersion();
         render(data.alerts, manualFlash);
       } catch (e) {
         showMessage('データを取得できませんでした。しばらくして「今すぐ更新」を押してください。');
@@ -577,6 +586,7 @@
       if (e.target.open) fillDetail(e.target);
     }, true);
 
+    showVersion();
     loadData(false);
     setInterval(() => loadData(false), 30000);
   </script>
