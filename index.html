@@ -253,12 +253,13 @@
     </ul>
 
     <h3>★（レア度）の目安</h3>
-    <p>メールの内容から決めた簡易的な目安で、科学的な重要度ではありません。</p>
+    <p>通知の種類と、本文の数値から決めた目安です。科学的な重要度そのものではありません。</p>
     <table>
-      <tr><td>★★★★★</td><td>重力波（ブラックホール・中性子星の合体）</td></tr>
-      <tr><td>★★★★</td><td>IceCube の Gold（本物らしさが高いもの）</td></tr>
-      <tr><td>★★★</td><td>IceCube のその他、Fermi の位置が確定した速報、Swift</td></tr>
-      <tr><td>★★</td><td>Fermi の最初の速報、その他</td></tr>
+      <tr><td>★★★★★</td><td>重力波／IceCube の Gold で本物らしさ（signalness）50%以上</td></tr>
+      <tr><td>★★★★</td><td>IceCube の Bronze で signalness 50%以上、Gold／Fermi の最終位置、Fermi LAT（高エネルギー側）での検出</td></tr>
+      <tr><td>★★★</td><td>Fermi の位置の続報、有意度が高い最初の速報、IceCube（その他）、Swift</td></tr>
+      <tr><td>★★</td><td>Fermi の最初の速報（位置はまだ不明）、その他</td></tr>
+      <tr><td>★</td><td>テスト、しきい値未満の候補</td></tr>
     </table>
 
     <h3>通知の種類（件名）</h3>
@@ -591,7 +592,7 @@
       historyArea.querySelectorAll('details[open]').forEach(fillDetail);
     }
 
-    const VIEWER_VERSION = 'v1.0.2'; // 変更のたびに PATCH を +1（API 側の版は下で表示）
+    const VIEWER_VERSION = 'v1.0.3'; // 変更のたびに PATCH を +1（API 側の版は下で表示）
     let apiVersion = '-';
     const API_BASE = 'https://script.google.com/macros/s/AKfycbwp8EGj16B_Se4e_P98NcoESjLiRMi250ni1G7ig7-cVkZRoHF0WGVDUvbHTpLu5qr6EA/exec';
 
