@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>NASA GCN 宇宙速報モニター</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #0f1c3f 0%, #050814 100%);
+      color: #e6eef8;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+      padding-bottom: 14px;
+      margin-bottom: 20px;
+    }
+    h1 {
+      font-size: 1.25rem;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+      display: inline-block;
+    }
+    .controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    button {
+      background: rgba(59, 130, 246, 0.2);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.45);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    button:hover {
+      background: rgba(59, 130, 246, 0.35);
+    }
+    .hero-card {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(96, 165, 250, 0.35);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 22px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    }
+    .hero-card.flash {
+      animation: pulseGlow 1.5s ease-out;
+    }
+    @keyframes pulseGlow {
+      0% { box-shadow: 0 0 35px rgba(56, 189, 248, 0.9); border-color: #38bdf8; }
+      100% { box-shadow: 0 10px 30px rgba(0,0,0,0.45); border-color: rgba(96, 165, 250, 0.35); }
+    }
+    .badge {
+      display: inline-block;
+      background: #1d4ed8;
+      color: #fff;
+      font-size: 0.75rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .stars {
+      color: #facc15;
+      font-size: 1.1rem;
+      letter-spacing: 2px;
+      margin-left: 8px;
+    }
+    .event-title {
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin: 4px 0 12px;
+    }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+      background: rgba(255,255,255,0.04);
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+    }
+    .meta-label {
+      color: #94a3b8;
+      font-size: 0.75rem;
+      display: block;
+    }
+    pre {
+      background: rgba(0,0,0,0.45);
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      color: #cbd5e1;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      margin-top: 12px;
+    }
+    .skymap-wrap {
+      margin-top: 14px;
+      background: rgba(0,0,0,0.35);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px;
+      padding: 8px 8px 4px;
+    }
+    .skymap-wrap svg { width: 100%; height: auto; display: block; }
+    .skymap-cap {
+      font-size: 0.72rem;
+      color: #94a3b8;
+      padding: 2px 6px 6px;
+    }
+    .sky-ping { animation: skyPing 1.6s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+    @keyframes skyPing {
+      0% { transform: scale(0.6); opacity: 0.9; }
+      100% { transform: scale(3.2); opacity: 0; }
+    }
+    .history-title {
+      font-size: 0.95rem;
+      color: #94a3b8;
+      margin-bottom: 10px;
+    }
+    .history-item {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .empty {
+      text-align: center;
+      color: #94a3b8;
+      padding: 32px 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1><span class="status-dot"></span> NASA GCN 宇宙速報モニター</h1>
+      <div class="controls">
+        <button onclick="loadData(true)">今すぐ更新</button>
+      </div>
+    </header>
+
+    <div id="latestArea">
+      <div class="hero-card empty">データを読み込み中...</div>
+    </div>
+
+    <div class="history-title">受信履歴（最新50件・30秒ごとに自動更新）</div>
+    <div id="historyArea"></div>
+  </div>
+
+  <script>
+    let lastTopId = null;
+
+    function esc(v) {
+      return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function renderStars(count) {
+      return '★'.repeat(count) + '☆'.repeat(5 - count);
+    }
+
+    function playChime() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.35);
+        gain.gain.setValueAtTime(0.12, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.6);
+      } catch (e) {}
+    }
+
+    // ===== 全天図（ハンマー図法・赤経は左へ増加・中心 RA=180°）=====
+    const SKY = { W: 600, H: 300, S: 100.5 };
+    const DEG = Math.PI / 180;
+
+    function parseRaDec(str) {
+      const m = String(str || '').match(/RA\s*([0-9.+-]+)°?\s*\/\s*DEC\s*([+-]?[0-9.]+)/i);
+      if (!m) return null;
+      const ra = parseFloat(m[1]);
+      const dec = parseFloat(m[2]);
+      if (isNaN(ra) || isNaN(dec)) return null;
+      return { ra: ra, dec: dec };
+    }
+
+    function skyXY(ra, dec) {
+      const lam = (180 - ra) * DEG;       // 東（RA増加）を左へ
+      const phi = dec * DEG;
+      const d = Math.sqrt(1 + Math.cos(phi) * Math.cos(lam / 2));
+      const x = 2 * Math.SQRT2 * Math.cos(phi) * Math.sin(lam / 2) / d;
+      const y = Math.SQRT2 * Math.sin(phi) / d;
+      return [SKY.W / 2 + x * SKY.S, SKY.H / 2 - y * SKY.S];
+    }
+
+    function galacticToEq(l, b) {
+      const aG = 192.85948 * DEG, dG = 27.12825 * DEG, th = 122.93192 * DEG;
+      const L = l * DEG, B = b * DEG;
+      const sinD = Math.sin(B) * Math.sin(dG) + Math.cos(B) * Math.cos(dG) * Math.cos(th - L);
+      const dec = Math.asin(sinD);
+      const y = Math.cos(B) * Math.sin(th - L);
+      const x = Math.cos(dG) * Math.sin(B) - Math.sin(dG) * Math.cos(B) * Math.cos(th - L);
+      let ra = aG + Math.atan2(y, x);
+      ra = ((ra / DEG) % 360 + 360) % 360;
+      return { ra: ra, dec: dec / DEG };
+    }
+
+    function polyPath(points) {
+      let d = '', prev = null;
+      points.forEach(pt => {
+        const xy = skyXY(pt.ra, pt.dec);
+        const jump = prev && Math.abs(xy[0] - prev[0]) > SKY.W / 3;
+        d += (!prev || jump ? 'M' : 'L') + xy[0].toFixed(1) + ',' + xy[1].toFixed(1) + ' ';
+        prev = xy;
+      });
+      return d;
+    }
+
+    function skyBase(avoid) {
+      let g = '';
+      const rx = 2 * Math.SQRT2 * SKY.S, ry = Math.SQRT2 * SKY.S;
+      g += `<ellipse cx="${SKY.W / 2}" cy="${SKY.H / 2}" rx="${rx}" ry="${ry}" fill="#070d24" stroke="rgba(147,197,253,0.5)" stroke-width="1.2"/>`;
+      // 赤緯線（-60..60）
+      for (let dec = -60; dec <= 60; dec += 30) {
+        const pts = [];
+        for (let ra = 0; ra <= 360; ra += 5) pts.push({ ra: ra, dec: dec });
+        g += `<path d="${polyPath(pts)}" fill="none" stroke="rgba(148,163,184,${dec === 0 ? 0.45 : 0.2})" stroke-width="0.6"/>`;
+      }
+      // 赤経線（2時間=30°ごと）
+      for (let ra = 30; ra < 360; ra += 30) {
+        const pts = [];
+        for (let dec = -90; dec <= 90; dec += 5) pts.push({ ra: ra, dec: dec });
+        g += `<path d="${polyPath(pts)}" fill="none" stroke="rgba(148,163,184,0.2)" stroke-width="0.6"/>`;
+        const lab = skyXY(ra, 0);
+        g += `<text x="${lab[0].toFixed(1)}" y="${(lab[1] + 10).toFixed(1)}" font-size="12" fill="#64748b" text-anchor="middle">${ra / 15}h</text>`;
+      }
+      // 天の川（銀河面）
+      const gal = [];
+      for (let l = 0; l <= 360; l += 3) gal.push(galacticToEq(l, 0));
+      g += `<path d="${polyPath(gal)}" fill="none" stroke="rgba(167,139,250,0.55)" stroke-width="7" stroke-linecap="round" opacity="0.35"/>`;
+      g += `<path d="${polyPath(gal)}" fill="none" stroke="rgba(196,181,253,0.8)" stroke-width="1" stroke-dasharray="3 2"/>`;
+      // 目印
+      [[266.4, -29.0, '銀河中心'], [83.8, 0.0, 'オリオン座'], [187.7, 12.4, 'おとめ座銀河団']].forEach(m => {
+        const xy = skyXY(m[0], m[1]);
+        g += `<circle cx="${xy[0].toFixed(1)}" cy="${xy[1].toFixed(1)}" r="3" fill="#94a3b8"/>`;
+        // 今回の点に近い目印はラベルを省略（重なり防止）
+        if (avoid && Math.hypot(xy[0] - avoid[0], xy[1] - avoid[1]) < 70) return;
+        g += `<text x="${(xy[0] + 5).toFixed(1)}" y="${(xy[1] - 4).toFixed(1)}" font-size="13" fill="#cbd5e1">${m[2]}</text>`;
+      });
+      return g;
+    }
+
+    function renderSkyMap(top, list) {
+      const pos = parseRaDec(top.raDec);
+      if (!pos) {
+        return '<div class="skymap-wrap"><div class="skymap-cap">この速報には座標がないため、全天図は表示できません。</div></div>';
+      }
+      const t = skyXY(pos.ra, pos.dec);
+      let g = skyBase(t);
+      // 過去の速報（薄い点）
+      (list || []).slice(1).forEach(it => {
+        const p = parseRaDec(it.raDec);
+        if (!p) return;
+        const xy = skyXY(p.ra, p.dec);
+        g += `<circle cx="${xy[0].toFixed(1)}" cy="${xy[1].toFixed(1)}" r="4" fill="#facc15" opacity="0.45"/>`;
+      });
+      // 今回の速報
+      const tx = t[0].toFixed(1), ty = t[1].toFixed(1);
+      g += `<circle class="sky-ping" cx="${tx}" cy="${ty}" r="8" fill="#ef4444"/>`;
+      g += `<circle cx="${tx}" cy="${ty}" r="6" fill="#ef4444" stroke="#fff" stroke-width="1.2"/>`;
+      const nearRight = t[0] > SKY.W - 90;
+      g += `<text x="${(t[0] + (nearRight ? -10 : 10)).toFixed(1)}" y="${(t[1] - 10).toFixed(1)}" text-anchor="${nearRight ? 'end' : 'start'}" font-size="16" font-weight="700" fill="#fecaca" stroke="#070d24" stroke-width="3" paint-order="stroke">今回</text>`;
+      return `
+        <div class="skymap-wrap">
+          <svg viewBox="0 0 ${SKY.W} ${SKY.H}" role="img" aria-label="全天図">${g}</svg>
+          <div class="skymap-cap">全天図（赤経は左へ増加／中心 RA=12h）　赤＝今回　黄＝過去の速報　紫の帯＝天の川</div>
+        </div>`;
+    }
+
+    function render(list, manualFlash) {
+      const latestArea = document.getElementById('latestArea');
+      const historyArea = document.getElementById('historyArea');
+
+      if (!list || list.length === 0) {
+        latestArea.innerHTML = '<div class="hero-card empty">まだ速報がありません。速報が届くとここに表示されます。</div>';
+        historyArea.innerHTML = '';
+        return;
+      }
+
+      const top = list[0];
+      const isNew = (lastTopId && lastTopId !== top.id) || manualFlash;
+      if (lastTopId && lastTopId !== top.id) {
+        playChime();
+      }
+      lastTopId = top.id;
+
+      latestArea.innerHTML = `
+        <div class="hero-card ${isNew ? 'flash' : ''}">
+          <div>
+            <span class="badge">${esc(top.source)}</span>
+            <span class="stars" title="レア度">${renderStars(Math.max(0, Math.min(5, Number(top.rarity) || 0)))}</span>
+          </div>
+          <div class="event-title">${esc(top.eventType)}</div>
+          <div class="meta-grid">
+            <div><span class="meta-label">受信時刻 (JST)</span>${esc(top.time)}</div>
+            <div><span class="meta-label">飛来方向・星座目安</span>${esc(top.direction)}</div>
+            <div><span class="meta-label">天球座標</span>${esc(top.raDec)}</div>
+          </div>
+          ${renderSkyMap(top, list)}
+          <pre>${esc(top.raw)}</pre>
+        </div>
+      `;
+
+      historyArea.innerHTML = list.map(item => `
+        <div class="history-item">
+          <div>
+            <div style="font-size:0.78rem; color:#94a3b8;">${esc(item.time)} ｜ ${esc(item.source)}</div>
+            <div style="font-weight:600; margin-top:2px;">${esc(item.eventType)}（${esc(item.direction)}）</div>
+          </div>
+          <div style="color:#facc15; white-space:nowrap;">${renderStars(Math.max(0, Math.min(5, Number(item.rarity) || 0)))}</div>
+        </div>
+      `).join('');
+    }
+
+    const API_BASE = 'https://script.google.com/macros/s/AKfycbwp8EGj16B_Se4e_P98NcoESjLiRMi250ni1G7ig7-cVkZRoHF0WGVDUvbHTpLu5qr6EA/exec';
+
+    // 合言葉は URL の # 以降（サーバーに送られない）から受け取り、端末内に保存する
+    (function captureKey() {
+      const m = location.hash.match(/key=([0-9a-zA-Z]+)/);
+      if (m) {
+        try { localStorage.setItem('gcn_key', m[1]); } catch (e) {}
+        history.replaceState(null, '', location.pathname + location.search);
+      }
+    })();
+
+    function getKey() {
+      try { return localStorage.getItem('gcn_key') || ''; } catch (e) { return ''; }
+    }
+
+    function showMessage(msg) {
+      document.getElementById('latestArea').innerHTML = '<div class="hero-card empty">' + msg + '</div>';
+      document.getElementById('historyArea').innerHTML = '';
+    }
+
+    async function loadData(manualFlash) {
+      const key = getKey();
+      if (!key) {
+        showMessage('合言葉がありません。Discord 通知のリンクから開いてください。');
+        return;
+      }
+      try {
+        const res = await fetch(API_BASE + '?api=alerts&key=' + encodeURIComponent(key));
+        const data = await res.json();
+        if (!data.ok) {
+          showMessage('合言葉が正しくありません。Discord 通知の最新のリンクから開き直してください。');
+          return;
+        }
+        render(data.alerts, manualFlash);
+      } catch (e) {
+        showMessage('データを取得できませんでした。しばらくして「今すぐ更新」を押してください。');
+      }
+    }
+
+    loadData(false);
+    setInterval(() => loadData(false), 30000);
+  </script>
+</body>
+</html>
