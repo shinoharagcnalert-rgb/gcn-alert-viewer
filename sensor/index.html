@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>SwitchBot 人感センサー</title>
+<meta charset="utf-8">
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --fg:#1f2430; --sub:#6b7280; --bar:#3b82f6; --bar2:#10b981; --line:#e5e7eb; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0f1115; --card:#181b22; --fg:#e6e8ee; --sub:#9aa3b2; --line:#2a2f3a; } }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:16px; background:var(--bg); color:var(--fg); font-family:system-ui,-apple-system,"Segoe UI","Hiragino Sans","Yu Gothic",sans-serif; }
+  h1 { font-size:18px; margin:0 0 4px; }
+  .meta { color:var(--sub); font-size:12px; margin-bottom:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:14px; max-width:760px; }
+  .card h2 { font-size:14px; margin:0 0 8px; }
+  .note { color:var(--sub); font-size:12px; margin-top:4px; }
+  svg { width:100%; height:auto; display:block; }
+  svg text { fill:var(--sub); font-size:11px; }
+  svg .val { fill:var(--fg); }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  td, th { text-align:left; padding:5px 6px; border-bottom:1px solid var(--line); }
+  th { color:var(--sub); font-weight:600; font-size:12px; }
+  .on { color:#d97706; font-weight:600; }
+  .empty { color:var(--sub); font-size:13px; padding:20px 0; text-align:center; }
+</style>
+</head>
+<body>
+<h1>SwitchBot 人感センサー</h1>
+<div class="meta" id="meta"></div>
+<div id="msg" class="card" style="display:none"></div>
+
+<div class="card"><h2>日別の検知回数（直近<span id="nd"></span>日）</h2><div id="c1"></div></div>
+<div class="card"><h2>時間帯別の検知回数（全期間）</h2><div id="c2"></div></div>
+<div class="card"><h2>日別の滞在時間（分）</h2><div id="c3"></div>
+  <div class="note">「検知」から「解除」までの合計です。解除は動きが止まってから約30秒〜1分半後なので、少し長めに出ます。</div></div>
+<div class="card"><h2>最近の記録</h2><div id="rec"></div></div>
+
+<script>
+const VIEWER_VERSION = 'v1.0.0'; // 変更のたびに PATCH を +1
+const API_BASE = 'https://script.google.com/macros/s/AKfycbw-KrKSSTDK01vrvfyd0p9r2jLcC-p8RBnlT4ylj9hroTCh3Lmhk1iwe4f9fcRJG1Fs/exec';
+
+// 合言葉は URL の # 以降（サーバーに送られない）から受け取り、端末内に保存する
+(function captureKey() {
+  const m = location.hash.match(/key=([0-9a-zA-Z]+)/);
+  if (m) {
+    try { localStorage.setItem('sb_key', m[1]); } catch (e) {}
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+})();
+function getKey() { try { return localStorage.getItem('sb_key') || ''; } catch (e) { return ''; } }
+
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+// 棒グラフ（SVG）。labels: 横軸, values: 値, color: 棒の色, every: 横軸ラベルを何個おきに出すか
+function bars(labels, values, color, every) {
+  const W = 700, H = 220, L = 34, R = 8, T = 18, B = 26;
+  const max = Math.max(1, ...values);
+  const step = niceStep(max);
+  const top = Math.ceil(max / step) * step;
+  const bw = (W - L - R) / values.length;
+  let g = '';
+  for (let v = 0; v <= top; v += step) {
+    const y = T + (H - T - B) * (1 - v / top);
+    g += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="currentColor" opacity=".12"/><text x="${L - 4}" y="${y + 4}" text-anchor="end">${v}</text>`;
+  }
+  values.forEach((v, i) => {
+    const h = (H - T - B) * v / top;
+    const x = L + i * bw + bw * 0.15, y = H - B - h;
+    g += `<rect x="${x}" y="${y}" width="${bw * 0.7}" height="${h}" rx="2" fill="${color}"></rect>`;
+    if (v > 0 && values.length <= 16) g += `<text class="val" x="${x + bw * 0.35}" y="${y - 3}" text-anchor="middle">${v}</text>`;
+    if (i % every === 0) g += `<text x="${x + bw * 0.35}" y="${H - 8}" text-anchor="middle">${esc(labels[i])}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img">${g}</svg>`;
+}
+function niceStep(max) {
+  const raw = max / 4, p = Math.pow(10, Math.floor(Math.log10(raw)));
+  const n = raw / p;
+  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p;
+}
+
+
+function showMsg(t) {
+  const m = document.getElementById('msg');
+  m.style.display = 'block'; m.textContent = t;
+}
+
+function render(D) {
+  document.getElementById('msg').style.display = 'none';
+  document.getElementById('meta').textContent =
+    '更新 ' + D.updated + '　/　記録 ' + D.total + '件　/　画面 ' + VIEWER_VERSION + ' / データ ' + D.version;
+  document.getElementById('nd').textContent = D.days.length;
+  if (D.total === 0) {
+    ['c1', 'c2', 'c3'].forEach(id => document.getElementById(id).innerHTML = '<div class="empty">まだ記録がありません</div>');
+  } else {
+    document.getElementById('c1').innerHTML = bars(D.days, D.count, 'var(--bar)', 2);
+    document.getElementById('c2').innerHTML = bars(D.hours.map((_, h) => h), D.hours, 'var(--bar2)', 3);
+    document.getElementById('c3').innerHTML = bars(D.days, D.minutes, 'var(--bar)', 2);
+  }
+  const rows = D.recent.map(r =>
+    `<tr><td>${esc(r.t)}</td><td class="${r.state === '人を検知' ? 'on' : ''}">${esc(r.state)}</td><td>${esc(r.bright)}</td></tr>`).join('');
+  document.getElementById('rec').innerHTML = rows
+    ? `<table><tr><th>日時</th><th>状態</th><th>明るさ</th></tr>${rows}</table>`
+    : '<div class="empty">まだ記録がありません</div>';
+}
+
+async function load() {
+  const key = getKey();
+  document.getElementById('meta').textContent = '画面 ' + VIEWER_VERSION;
+  if (!key) { showMsg('合言葉がありません。Discord 通知のリンクから開いてください。'); return; }
+  try {
+    const res = await fetch(API_BASE + '?view=data&key=' + encodeURIComponent(key));
+    const data = await res.json();
+    if (!data.ok) { showMsg('合言葉が正しくありません。Discord 通知の最新のリンクから開き直してください。'); return; }
+    render(data);
+  } catch (e) {
+    showMsg('データを取得できませんでした。しばらくして、再読み込みしてください。');
+  }
+}
+load();
+setInterval(load, 60000);
+</script>
+</body>
+</html>
