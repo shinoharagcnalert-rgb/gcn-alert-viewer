@@ -80,9 +80,11 @@ function niceStep(max) {
 }
 
 
-function showMsg(t) {
+const HUB_GO = 'https://script.google.com/macros/s/AKfycbz0HMmtod6h6Vh2l6CjGg5BA1Eao8ouCP_qKzQ_69aXR7bVqtd6HQha3mGrWTiG8jk/exec?go=102&k=github';   // 機器ハブ(901)。Google ログイン（本人だけ）が要る
+function showMsg(t, withHub) {
   const m = document.getElementById('msg');
   m.style.display = 'block'; m.textContent = t;
+  if (withHub) { m.appendChild(document.createElement('br')); const a = document.createElement('a'); a.href = HUB_GO; a.textContent = '機器ハブ(901)で通行証を発行して開く'; m.appendChild(a); }
 }
 
 function render(D) {
@@ -107,12 +109,12 @@ function render(D) {
 async function load() {
   const key = getKey();
   document.getElementById('meta').textContent = '画面 ' + VIEWER_VERSION;
-  if (!key) { showMsg('この画面は、機器ハブ(901)の「GitHub画面」から開いてください。'); return; }
+  if (!key) { showMsg('通行証がありません。', true); return; }
   try {
     const res = await fetch(API_BASE + '?view=data&t=' + encodeURIComponent(key));
     const data = await res.json();
     if (!data.ok) { try { localStorage.removeItem('sb_pass'); } catch (e) {}
-      showMsg('通行証が無効か、期限が切れました（確認コード: ' + (data.reason || '-') + '）。機器ハブ(901)の「GitHub画面」から開き直してください。'); return; }
+      showMsg('通行証が無効か、期限が切れました（確認コード: ' + (data.reason || '-') + '）。機器ハブ(901)の「GitHub画面」から開き直してください。', true); return; }
     render(data);
   } catch (e) {
     showMsg('データを取得できませんでした。しばらくして、再読み込みしてください。');

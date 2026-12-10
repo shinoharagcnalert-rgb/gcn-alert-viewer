@@ -638,15 +638,16 @@
       document.getElementById('ver').textContent = '画面 ' + VIEWER_VERSION + ' / データ ' + apiVersion;
     }
 
+    const HUB_GO = 'https://script.google.com/macros/s/AKfycbz0HMmtod6h6Vh2l6CjGg5BA1Eao8ouCP_qKzQ_69aXR7bVqtd6HQha3mGrWTiG8jk/exec?go=100&k=github';   // 機器ハブ(901)。Google ログイン（本人だけ）が要る
     function showMessage(msg) {
-      document.getElementById('latestArea').innerHTML = '<div class="hero-card empty">' + msg + '</div>';
+      document.getElementById('latestArea').innerHTML = '<div class="hero-card empty">' + msg + '<br><br><a href="' + HUB_GO + '">機器ハブ(901)で通行証を発行して開く</a></div>';
       document.getElementById('historyArea').innerHTML = '';
     }
 
     async function loadData(manualFlash) {
       const key = getKey();
       if (!key) {
-        showMessage('この画面は、機器ハブ(901)の「GitHub画面」から開いてください。');
+        showMessage('通行証がありません。');
         return;
       }
       try {
