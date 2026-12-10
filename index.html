@@ -617,21 +617,21 @@
       historyArea.querySelectorAll('details[open]').forEach(fillDetail);
     }
 
-    const VIEWER_VERSION = 'v1.0.4'; // 変更のたびに PATCH を +1（API 側の版は下で表示）
+    const VIEWER_VERSION = 'v1.0.5'; // 変更のたびに PATCH を +1（API 側の版は下で表示）
     let apiVersion = '-';
     const API_BASE = 'https://script.google.com/macros/s/AKfycbwp8EGj16B_Se4e_P98NcoESjLiRMi250ni1G7ig7-cVkZRoHF0WGVDUvbHTpLu5qr6EA/exec';
 
-    // 合言葉は URL の # 以降（サーバーに送られない）から受け取り、端末内に保存する
+    // 通行証は、機器ハブ(901)が発行して、URL の # 以降（サーバーに送られない）で渡す。受け取ったら端末内に保存し、アドレスから消す
     (function captureKey() {
-      const m = location.hash.match(/key=([0-9a-zA-Z]+)/);
+      const m = location.hash.match(/t=([0-9a-zA-Z_\-.]+)/);
       if (m) {
-        try { localStorage.setItem('gcn_key', m[1]); } catch (e) {}
+        try { localStorage.setItem('gcn_pass', m[1]); localStorage.removeItem('gcn_key'); } catch (e) {}
         history.replaceState(null, '', location.pathname + location.search);
       }
     })();
 
     function getKey() {
-      try { return localStorage.getItem('gcn_key') || ''; } catch (e) { return ''; }
+      try { return localStorage.getItem('gcn_pass') || ''; } catch (e) { return ''; }
     }
 
     function showVersion() {
@@ -646,14 +646,15 @@
     async function loadData(manualFlash) {
       const key = getKey();
       if (!key) {
-        showMessage('合言葉がありません。Discord 通知のリンクから開いてください。');
+        showMessage('この画面は、機器ハブ(901)の「GitHub画面」から開いてください。');
         return;
       }
       try {
-        const res = await fetch(API_BASE + '?api=alerts&key=' + encodeURIComponent(key));
+        const res = await fetch(API_BASE + '?api=alerts&t=' + encodeURIComponent(key));
         const data = await res.json();
         if (!data.ok) {
-          showMessage('合言葉が正しくありません。Discord 通知の最新のリンクから開き直してください。');
+          try { localStorage.removeItem('gcn_pass'); } catch (e) {}
+          showMessage('通行証が無効か、期限が切れました（確認コード: ' + (data.reason || '-') + '）。機器ハブ(901)の「GitHub画面」から開き直してください。');
           return;
         }
         const sig = JSON.stringify((data.alerts || []).map(a => a.id));
