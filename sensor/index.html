@@ -37,18 +37,18 @@
 <div class="card"><h2>最近の記録</h2><div id="rec"></div></div>
 
 <script>
-const VIEWER_VERSION = 'v1.0.0'; // 変更のたびに PATCH を +1
+const VIEWER_VERSION = 'v1.1.0'; // 変更のたびに PATCH を +1
 const API_BASE = 'https://script.google.com/macros/s/AKfycbw-KrKSSTDK01vrvfyd0p9r2jLcC-p8RBnlT4ylj9hroTCh3Lmhk1iwe4f9fcRJG1Fs/exec';
 
-// 合言葉は URL の # 以降（サーバーに送られない）から受け取り、端末内に保存する
+// 通行証は、機器ハブ(901)が発行して、URL の # 以降（サーバーに送られない）で渡す。受け取ったら端末内に保存し、アドレスから消す
 (function captureKey() {
-  const m = location.hash.match(/key=([0-9a-zA-Z]+)/);
+  const m = location.hash.match(/t=([0-9a-zA-Z_\-.]+)/);
   if (m) {
-    try { localStorage.setItem('sb_key', m[1]); } catch (e) {}
+    try { localStorage.setItem('sb_pass', m[1]); localStorage.removeItem('sb_key'); } catch (e) {}
     history.replaceState(null, '', location.pathname + location.search);
   }
 })();
-function getKey() { try { return localStorage.getItem('sb_key') || ''; } catch (e) { return ''; } }
+function getKey() { try { return localStorage.getItem('sb_pass') || ''; } catch (e) { return ''; } }
 
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
@@ -107,11 +107,12 @@ function render(D) {
 async function load() {
   const key = getKey();
   document.getElementById('meta').textContent = '画面 ' + VIEWER_VERSION;
-  if (!key) { showMsg('合言葉がありません。Discord 通知のリンクから開いてください。'); return; }
+  if (!key) { showMsg('この画面は、機器ハブ(901)の「GitHub画面」から開いてください。'); return; }
   try {
-    const res = await fetch(API_BASE + '?view=data&key=' + encodeURIComponent(key));
+    const res = await fetch(API_BASE + '?view=data&t=' + encodeURIComponent(key));
     const data = await res.json();
-    if (!data.ok) { showMsg('合言葉が正しくありません。Discord 通知の最新のリンクから開き直してください。'); return; }
+    if (!data.ok) { try { localStorage.removeItem('sb_pass'); } catch (e) {}
+      showMsg('通行証が無効か、期限が切れました（確認コード: ' + (data.reason || '-') + '）。機器ハブ(901)の「GitHub画面」から開き直してください。'); return; }
     render(data);
   } catch (e) {
     showMsg('データを取得できませんでした。しばらくして、再読み込みしてください。');
